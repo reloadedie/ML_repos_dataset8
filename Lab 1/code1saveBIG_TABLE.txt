@@ -1,0 +1,81 @@
+# Создаем числовой датафрейм для корреляции
+numeric_df = df.select_dtypes(include=['int64', 'float64'])
+
+# Корреляционная матрица
+correlation_matrix = numeric_df.corr()
+
+# Визуализация
+plt.figure(figsize=(12, 10))
+sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', center=0,
+           square=True, fmt='.2f', linewidths=0.5)
+plt.title('КОРРЕЛЯЦИОННАЯ МАТРИЦА: Сон и образ жизни', fontsize=16, pad=20)
+plt.tight_layout()
+plt.show()
+
+# Детальный анализ корреляций
+print()
+print("ДЕТАЛЬНЫЙ АНАЛИЗ КОРРЕЛЯЦИЙ:")
+print("=" * 50)
+
+# Сильные корреляции (>= 0.7)
+strong_corr = correlation_matrix[(correlation_matrix.abs() >= 0.7) & (correlation_matrix != 1.0)]
+print("СИЛЬНЫЕ КОРРЕЛЯЦИИ (>= 0.7):")
+if strong_corr.any().any():
+    strong_pairs = []
+    for col in strong_corr.columns:
+        for idx in strong_corr.index:
+            if not pd.isna(strong_corr.loc[idx, col]) and idx != col:
+                strong_pairs.append((idx, col, strong_corr.loc[idx, col]))
+
+    # Убираем дубликаты
+    unique_strong = []
+    for pair in strong_pairs:
+        if (pair[1], pair[0], pair[2]) not in unique_strong:
+            unique_strong.append(pair)
+
+    for var1, var2, corr in unique_strong:
+        print(f"  {var1} ↔ {var2}: {corr:.3f}")
+else:
+    print("  Нет сильных корреляций")
+
+print("\n" + "=" * 50)
+
+# Умеренные корреляции (0.3 - 0.7)
+moderate_corr = correlation_matrix[(correlation_matrix.abs() >= 0.3) & (correlation_matrix.abs() < 0.7) & (correlation_matrix != 1.0)]
+print("УМЕРЕННЫЕ КОРРЕЛЯЦИИ (0.3 - 0.7):")
+if moderate_corr.any().any():
+    moderate_pairs = []
+    for col in moderate_corr.columns:
+        for idx in moderate_corr.index:
+            if not pd.isna(moderate_corr.loc[idx, col]) and idx != col:
+                moderate_pairs.append((idx, col, moderate_corr.loc[idx, col]))
+
+    # Убираем дубликаты и сортируем по убыванию корреляции
+    unique_moderate = []
+    for pair in moderate_pairs:
+        if (pair[1], pair[0], pair[2]) not in unique_moderate:
+            unique_moderate.append(pair)
+
+    unique_moderate.sort(key=lambda x: abs(x[2]), reverse=True)
+
+    for var1, var2, corr in unique_moderate[:10]:  # Топ-10
+        direction = "положительная" if corr > 0 else "отрицательная"
+        print(f"  {var1} ↔ {var2}: {corr:.3f} ({direction})")
+else:
+    print("  Нет умеренных корреляций")
+
+print("\n" + "=" * 50)
+
+# Слабые корреляции (< 0.3)
+print("СЛАБЫЕ/ОТСУТСТВУЮЩИЕ КОРРЕЛЯЦИИ (< 0.3):")
+weak_vars = []
+for col in correlation_matrix.columns:
+    for idx in correlation_matrix.index:
+        if idx != col and abs(correlation_matrix.loc[idx, col]) < 0.3:
+            weak_vars.append((idx, col))
+
+# Берем только несколько примеров
+print("  Примеры пар с очень слабой корреляцией:")
+for i, (var1, var2) in enumerate(weak_vars[:5]):
+    corr_val = correlation_matrix.loc[var1, var2]
+    print(f"  {var1} ↔ {var2}: {corr_val:.3f}")
